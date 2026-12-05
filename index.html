@@ -2,21 +2,25 @@
 <html lang="en">
 
 <head>
+    <!-- Encode the page & scale for mobile & iframe  -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Promodoro Timer</title>
     <style>
+        /* Set dark background & mono font for Notion */
         body {
             margin: 0;
             background-color: #191919;
             color: #ffffff;
             font-family: ui-monospace, 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
             min-height: 100vh;
+            /* center the widget in the iframe*/
             display: flex;
             justify-content: center;
             align-items: center;
         }
 
+        /* stack the buttons & evertyhing vertically*/
         .widget {
             display: flex;
             flex-direction: column;
@@ -24,6 +28,7 @@
             gap: 28px;
         }
 
+        /* Set up the big timer with inherited font defined above*/
         #timer_display {
             font-family: inherit;
             font-size: 6rem;
@@ -31,6 +36,7 @@
             letter-spacing: 0.05em;
         }
 
+        /* Override default browser button styles & inherit font defined form above */
         .modes,
         .controls {
             display: flex;
@@ -62,6 +68,7 @@
 </head>
 
 <body>
+    <!-- Define the widgets & buttons for each functionality -->
     <main class="widget">
         <div class="modes">
             <button class="button active" id="focus_button">Focus</button>
@@ -77,15 +84,18 @@
 
     </main>
     <script>
-
+        // set variables for display & buttons defined above
         const timerDisplay = document.getElementById("timer_display");
+
         const focusBtn = document.getElementById("focus_button");
         const breakBtn = document.getElementById("break_button");
-        const longBreakBtn = document.getElementById("long_break_button")
+        const longBreakBtn = document.getElementById("long_break_button");
+
         const startBtn = document.getElementById("start_button");
         const pauseBtn = document.getElementById("pause_button");
         const resetBtn = document.getElementById("reset_button");
 
+        // convert ms to whole seconds (math.ceil) & split to MM:SS with leading zeros (padStart)
         const FOCUS_MS = 25 * 60 * 1000;
         const BREAK_MS = 5 * 60 * 1000;
         const LONG_BREAK_MS = 15 * 60 * 1000;
@@ -108,10 +118,14 @@
         }
 
         function startTimer() {
+            // prevents double clicks (only one click tabs)
             if (intervalId != null || remainingMs <= 0) return;
+
             endTime = Date.now() + remainingMs;
             intervalId = setInterval(() => {
                 const left = endTime - Date.now()
+                // stops loop, plays the chime & adds increments focus count if focus is finished 
+                // picks long break every 4th cycle or break otherwise + auto starts next timer
                 if (left <= 0) {
                     clearInterval(intervalId);
                     intervalId = null;
@@ -135,6 +149,8 @@
 
                 }
             }, 200);
+
+            // creates/resumes audio on start click so the browser does not block the sound
             if (!audioCtx) {
                 audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             }
@@ -143,6 +159,7 @@
             }
         }
 
+        // stops the interval loop & saves the remaining time
         function pauseTimer() {
             if (intervalId == null) return;
             clearInterval(intervalId);
@@ -150,6 +167,7 @@
             remainingMs = Math.max(0, endTime - Date.now());
         }
 
+        // stops the loop & resets the remaining time to initial value of current mode
         function resetTimer() {
             clearInterval(intervalId);
             intervalId = null;
@@ -166,6 +184,7 @@
 
         }
 
+        // update mode & move active highlight to the right button + calls reset when tab is moved
         function switchMode(newMode) {
             mode = newMode;
             focusBtn.classList.toggle("active", mode == "focus");
@@ -174,6 +193,7 @@
             resetTimer()
         }
 
+        // use web audio api to play 4-note ascending chime 3 times 
         function playChime() {
             if (!audioCtx) return;
             const notes = [880, 1174.66, 1318.51, 1760];
@@ -197,6 +217,7 @@
             }
         }
 
+        // connect each button's click to its functino
         startBtn.addEventListener("click", startTimer);
         pauseBtn.addEventListener("click", pauseTimer);
         resetBtn.addEventListener("click", resetTimer);
