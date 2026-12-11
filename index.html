@@ -36,6 +36,22 @@
             letter-spacing: 0.05em;
         }
 
+        .layout {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 48px;
+            flex-wrap: wrap;
+            padding: 24px;
+        }
+
+        .spotify-embed {
+            width: 400px;
+            height: 352px;
+            border: none;
+            border-radius: 12px;
+        }
+
         /* Override default browser button styles & inherit font defined form above */
         .modes,
         .controls {
@@ -64,25 +80,49 @@
             color: #191919;
             font-weight: 600;
         }
+
+        /* Add style for sesstion stats */
+        #session_stats {
+            font-family: inherit;
+            font-size: 0.875rem;
+            color: #ffffff;
+            margin-top: 20px;
+        }
     </style>
 </head>
 
 <body>
-    <!-- Define the widgets & buttons for each functionality -->
-    <main class="widget">
-        <div class="modes">
-            <button class="button active" id="focus_button">Focus</button>
-            <button class="button" id="break_button">Break</button>
-            <button class="button" id="long_break_button">Long Break</button>
-        </div>
-        <div id="timer_display">25:00</div>
-        <div class="controls">
-            <button class="button" id="start_button">Start</button>
-            <button class="button" id="pause_button">Pause</button>
-            <button class="button" id="reset_button">Reset</button>
-        </div>
+    <div class="layout">
 
-    </main>
+        <!-- Define the widgets & buttons for each functionality -->
+        <main class="widget">
+
+            <!-- Add buttons for switching between focus, break, and long break modes -->
+            <div class="modes">
+                <button class="button active" id="focus_button">Focus</button>
+                <button class="button" id="break_button">Break</button>
+                <button class="button" id="long_break_button">Long Break</button>
+            </div>
+
+            <!-- Add a div to display the timer -->
+            <div id="timer_display">25:00</div>
+            <div class="controls">
+                <button class="button" id="start_button">Start</button>
+                <button class="button" id="pause_button">Pause</button>
+                <button class="button" id="reset_button">Reset</button>
+
+            </div>
+            <!-- Add a div to display session stats -->
+            <div id="session_stats"> Last 7 days : 0 sessions </div>
+
+        </main>
+        <!-- Add spotify embed playlist -->
+        <iframe class="spotify-embed"
+            src="https://open.spotify.com/embed/playlist/0ncqzBq2Bcq9eKTxqPY9jQ?utm_source=generator&theme=0&si=36b0763413044fa4"
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy">
+        </iframe>
+    </div>
+
     <script>
         // set variables for display & buttons defined above
         const timerDisplay = document.getElementById("timer_display");
@@ -95,19 +135,26 @@
         const pauseBtn = document.getElementById("pause_button");
         const resetBtn = document.getElementById("reset_button");
 
+        const sessionStats = document.getElementById("session_stats");
+
         // convert ms to whole seconds (math.ceil) & split to MM:SS with leading zeros (padStart)
         const FOCUS_MS = 25 * 60 * 1000;
         const BREAK_MS = 5 * 60 * 1000;
         const LONG_BREAK_MS = 15 * 60 * 1000;
 
+        // 7 days in ms for session stats
+        const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+        const STORAGE_KEY = "pomodoro_sessions";
+
+        // set initial values for mode, remaining time, end time, interval ID, and focus count 
         let mode = "focus";
         let remainingMs = FOCUS_MS;
         let endTime = null;
         let intervalId = null;
         let focusCount = 0;
-
         let audioCtx = null
 
+        // update the timer display with the remaining time
         function updateDisplay(ms) {
             const totalSeconds = Math.max(0, Math.ceil(ms / 1000))
             const minutes = Math.floor(totalSeconds / 60)
@@ -135,6 +182,7 @@
 
                     if (mode == "focus") {
                         focusCount++;
+                        recordSession();
                         const nextMode = (focusCount % 4 == 0) ? "longBreak" : "break";
                         switchMode(nextMode);
                     }
@@ -198,6 +246,7 @@
             if (!audioCtx) return;
             const notes = [880, 1174.66, 1318.51, 1760];
 
+            // repeat the chime 3 times with a small delay between each repetition
             for (let repeat = 0; repeat < 3; repeat++) {
                 for (let i = 0; i < notes.length; i++) {
                     const start = audioCtx.currentTime + repeat * 1.1 + i * 0.18;
@@ -217,6 +266,35 @@
             }
         }
 
+        // define functions for session stats 
+        // get the timestamps of all sessions in the last 7 days from local storage
+        function getRecentSessions() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                const all = raw ? JSON.parse(raw) : []; // if something was saved, parse into array, otherwise leave empty
+                const cutoff = Date.now() - SEVEN_DAYS_MS;
+                return all.filter((ts) => ts >= cutoff); // only keep timestamps from last 7 days
+            } catch {
+                return [];
+            }
+        }
+        // update the session stats display with the number of sessions in the last 7 days
+        function updateSessionDisplay() {
+            const count = getRecentSessions().length;
+            sessionStats.textContent = `Last 7 days: ${count} ${count === 1 ? "session" : "sessions"}`;
+        }
+
+        // save the current session timestamp to local storage & update the display
+        function recordSession() {
+            const recent = getRecentSessions();
+            recent.push(Date.now()); // add the current timestamp to the array of recent sessions
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(recent));
+            }
+            catch { }
+            updateSessionDisplay();
+        }
+
         // connect each button's click to its functino
         startBtn.addEventListener("click", startTimer);
         pauseBtn.addEventListener("click", pauseTimer);
@@ -225,6 +303,9 @@
         focusBtn.addEventListener("click", () => switchMode("focus"));
         breakBtn.addEventListener("click", () => switchMode("break"));
         longBreakBtn.addEventListener("click", () => switchMode("longBreak"))
+
+        // update the session stats display on page load
+        updateSessionDisplay();
 
     </script>
 </body>
